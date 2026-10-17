@@ -21,7 +21,7 @@ proc opcion {nombre porDefecto} {
     return $porDefecto
 }
 
-set ::SALIDA [opcion RF_SALIDA {C:/Users/Antxiko/Documents/DES_ASM/ROADFIGHTER_DISAM/work/carretera}]
+set ::SALIDA [opcion RF_SALIDA {C:/Users/Antxiko/Documents/DES_ASM/desensamblados/ROADFIGHTER_DISAM/work/carretera}]
 file mkdir $::SALIDA
 set ::n 0
 
