@@ -150,3 +150,30 @@ El cartucho reaprovecha la cola de uno como cuerpo del que viene detrás.
 
 No es un error de lectura: los tres cierran solos en su 0x00 y los tres cuadran
 con la VRAM del emulador.
+
+## Código compartido con otros cartuchos de Konami
+
+Este desensamblado se ha comparado, instrucción por instrucción, con
+todos los demás de Konami de la serie. Cuenta un bloque cuando las
+mismas instrucciones, al menos seis desde una etiqueta hasta su `ret`
+o su salto sin condición, están en los dos cartuchos; las direcciones
+no se miran, porque cambian de un cartucho a otro. De los otros 57,
+**54** tienen al menos un bloque en común con este; estos son los
+que más comparten:
+
+| Cartucho | Bloques | Instrucciones | Por ejemplo (aquí = allí) |
+|---|---:|---:|---|
+| [Konami's Ping Pong](https://antxiko.github.io/KonamisPingPong-disassembly/es/) | 22 | 258 | `descomprime_con_destino_dentro` (0x460B) = `descomprime` |
+| [Konami’s Soccer](https://antxiko.github.io/KonamisSoccer-disassembly/es/) | 22 | 272 | `lee_el_mando` (0x46C3) = `lee_el_mando_1` |
+| [Yie Ar Kung-Fu II](https://antxiko.github.io/YieArKungFu2-disassembly/es/) | 21 | 245 | `descomprime_con_destino_dentro` (0x460B) = `guion_rle` |
+| [Knightmare](https://antxiko.github.io/Knightmare-disassembly/es/) | 20 | 244 | `lee_el_mando` (0x46C3) = `lee_mando_y_teclado` |
+| [The Goonies](https://antxiko.github.io/Goonies-disassembly/es/) | 19 | 247 | `lee_el_mando` (0x46C3) = `lee_mando_y_teclado` |
+| [Hyper Sports 3](https://antxiko.github.io/HyperSports3-disassembly/es/) | 19 | 215 | `descomprime_con_destino_dentro` (0x460B) = `descomprime_a_vram` |
+| [King's Valley](https://antxiko.github.io/KingsValley-disassembly/es/) | 17 | 218 | `init_del_cartucho` (0x404F) = `arranca_el_juego` |
+| [Yie Ar Kung-Fu](https://antxiko.github.io/YieArKungFu-disassembly/es/) | 17 | 162 | `escribe_rotulo` (0x45F0) = `dibuja_la_lista` |
+| [Nemesis / Gradius](https://antxiko.github.io/Nemesis-disassembly/es/) | 16 | 199 | `descomprime_con_destino_dentro` (0x460B) = `descomprime_con_destino` |
+| [Konami's Boxing](https://antxiko.github.io/Boxing-disassembly/es/) | 15 | 143 | `escribe_rotulo` (0x45F0) = `pinta_texto` |
+
+La matriz entera, los 58 cartuchos entre sí, está en
+[Las rutinas](https://antxiko.github.io/MSX-disassembly-database/es/LAS-RUTINAS.html) de la base de datos de la
+serie, con el método y el programa que la mide.

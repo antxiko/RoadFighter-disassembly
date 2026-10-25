@@ -147,3 +147,30 @@ The cartridge reuses the tail of one as the body of the one behind it.
 
 This is not a misreading: all three close on their own 0x00 and all three match
 the emulator's VRAM.
+
+## Code shared with other Konami cartridges
+
+This disassembly has been compared, instruction by instruction, with
+every other Konami one in the series. A block counts when the same
+instructions, at least six of them from a label to its `ret` or its
+unconditional jump, are in both cartridges; the addresses are left
+aside, because they change from one cartridge to the next. Of the
+other 57, **54** have at least one block in common with this one;
+these are the ones that share the most:
+
+| Cartridge | Blocks | Instructions | For example (here = there) |
+|---|---:|---:|---|
+| [Konami's Ping Pong](https://antxiko.github.io/KonamisPingPong-disassembly/) | 22 | 258 | `descomprime_con_destino_dentro` (0x460B) = `descomprime` |
+| [Konami’s Soccer](https://antxiko.github.io/KonamisSoccer-disassembly/) | 22 | 272 | `lee_el_mando` (0x46C3) = `lee_el_mando_1` |
+| [Yie Ar Kung-Fu II](https://antxiko.github.io/YieArKungFu2-disassembly/) | 21 | 245 | `descomprime_con_destino_dentro` (0x460B) = `guion_rle` |
+| [Knightmare](https://antxiko.github.io/Knightmare-disassembly/) | 20 | 244 | `lee_el_mando` (0x46C3) = `lee_mando_y_teclado` |
+| [The Goonies](https://antxiko.github.io/Goonies-disassembly/) | 19 | 247 | `lee_el_mando` (0x46C3) = `lee_mando_y_teclado` |
+| [Hyper Sports 3](https://antxiko.github.io/HyperSports3-disassembly/) | 19 | 215 | `descomprime_con_destino_dentro` (0x460B) = `descomprime_a_vram` |
+| [King's Valley](https://antxiko.github.io/KingsValley-disassembly/) | 17 | 218 | `init_del_cartucho` (0x404F) = `arranca_el_juego` |
+| [Yie Ar Kung-Fu](https://antxiko.github.io/YieArKungFu-disassembly/) | 17 | 162 | `escribe_rotulo` (0x45F0) = `dibuja_la_lista` |
+| [Nemesis / Gradius](https://antxiko.github.io/Nemesis-disassembly/) | 16 | 199 | `descomprime_con_destino_dentro` (0x460B) = `descomprime_con_destino` |
+| [Konami's Boxing](https://antxiko.github.io/Boxing-disassembly/) | 15 | 143 | `escribe_rotulo` (0x45F0) = `pinta_texto` |
+
+The whole matrix, the 58 cartridges against each other, is on
+[The routines](https://antxiko.github.io/MSX-disassembly-database/THE-ROUTINES.html) in the series database, along
+with the method and the program that measures it.
