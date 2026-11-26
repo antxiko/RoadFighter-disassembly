@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>The game — Road Fighter (Konami, 1985)</title>
+<title>{{ page.title }} — Road Fighter (Konami, 1985)</title>
 <style>
 :root{--tinta:#cfd0d4;--suave:#83868f;--fondo:#000;--panel:#0c0e13;--linea:#23262e;
   --rojo:#ff897d;--cyan:#65dbef;--verde:#3eb849;--oro:#ded087}
@@ -82,43 +82,6 @@ footer{margin-top:5rem;padding-top:1.5rem;border-top:1px solid var(--linea);
 .galeria figcaption{color:var(--suave);font-size:13px;margin-top:.5rem}
 audio{display:block;width:100%;max-width:640px;margin:.75rem 0 1.5rem}
 </style>
-<div class="w"><nav class="top"><a href="index.html">Home</a><a href="GETTING-STARTED.html">Start</a><a href="THE-GAME.html" style=color:var(--tinta)>The game</a><a href="THE-CARTRIDGE.html">The cartridge</a><a href="THE-CODE.html">The code</a><a href="THE-MUSIC.html">The music</a><a href="FINDINGS.html">Findings</a><a href="IN-THE-EMULATOR.html">In the emulator</a><a href="OPEN-QUESTIONS.html">Open questions</a><a href="es/EL-JUEGO.html" style="margin-left:auto;color:var(--oro)">Castellano</a></nav>
-<h1 id="the-game">The game</h1>
-<p><em>Road Fighter</em> is a race seen from above. You drive a car down a road that scrolls towards you, dodging the others, keeping off the verge and not running out of fuel. Konami published it for the MSX in 1985 under catalogue number <b>RC-730</b>, and it is 16 KB.</p>
-<p><img src="imagenes/titulo.png" alt="The title screen"></p>
-<p>The cartridge builds the title screen step by step. The big wordmark slides in from both sides, which is why the word ROAD is stored <b>backwards</b> in the ROM, with its 0xFF in front: it is read back to front as it comes in.</p>
-<h2 id="six-stages-and-then-another-lap">Six stages, and then another lap</h2>
-<p>There are <b>six stages</b>. On clearing the sixth the counter at 0x4394 does not stop: it sets it back to one and bumps the lap counter at 0xE042, so the game starts over keeping track of how many times it has been completed.</p>
-<p>Each stage has its own scenery, its own road and its own scenery script. There are only <b>five sceneries for six stages</b>: 4 and 5 share theirs, and what tells them apart is the tint given by the table at 0x6A69.</p>
-<h2 id="level-a-and-level-b">LEVEL A and LEVEL B</h2>
-<p>The title screen offers two levels, and it is not a difficulty multiplier. The level lives at (0xE03B) and gets involved in four separate places:</p>
-<table><tr><th>where</th><th>what changes</th></tr><tr><td>0x706D</td><td>whether the sideways push objects spawn with is doubled</td></tr><tr><td>0x7374</td><td>the fuel-burn step: 0x0180 against 0x01FF</td></tr><tr><td>0x6F72</td><td>the object spawn delay: seven or twelve</td></tr><tr><td>0x7044</td><td><b>removes an entire segment</b>: 0x0A is swapped for 9</td></tr></table>
-<h2 id="the-start-line">The start line</h2>
-<p><img src="imagenes/salida.png" alt="The start line"></p>
-<p>The start screen comes from no list and no map. The routine at 0x77C8 builds it by hand: first it fills the whole ring with grass using an <code>lddr</code> of 0x225 bytes, then it pastes eight patches one after another, each call inheriting the destination the previous one left behind. That is why sometimes only register E changes between one and the next.</p>
-<h2 id="the-six-roads">The six roads</h2>
-<p>None of these pictures is a capture. They are drawn by <b>running the cartridge&#x27;s road engine</b> in Python, routine by routine, and checked against openMSX: across the 264 steps compared -forty-four per stage- the entire 528-byte ring and every generator variable came out identical to the machine&#x27;s.</p>
-<p><b>They read from the bottom up</b>, which is how they are driven: the starting line and the Konami sign sit at the foot of the strip, the goal at the very top. The engine emits rows in the order they appear over the top edge of the screen, so stacking them the other way round would leave everything taller than one row upside down -the fir trees in stage six, for one-.</p>
-<h3 id="stage-1">Stage 1</h3>
-<p><img src="imagenes/pista_1.png" alt="Stage 1"></p>
-<p>Houses with their hedges, the swimming pool, parked cars, the tennis courts and a Konami billboard near the top.</p>
-<h3 id="stage-2">Stage 2</h3>
-<p><img src="imagenes/pista_2.png" alt="Stage 2"></p>
-<p>The beach. The four columns on the left come from this stage&#x27;s own cyclic list, the one at 0x7DC5, walked four at a time and restarted on hitting an 0xFF.</p>
-<h3 id="stage-3">Stage 3</h3>
-<p><img src="imagenes/pista_3.png" alt="Stage 3"></p>
-<p>The only one that draws the whole row from a sixteen-bit word, and the only one with road tiles of its own: 0x9B and 0x04 instead of 0x80 and 0x0F.</p>
-<h3 id="stage-4">Stage 4</h3>
-<p><img src="imagenes/pista_4.png" alt="Stage 4"></p>
-<p>The S-bend. Only the seven columns on one side are stored; the ones on the other are computed by adding 0x0D to each tile.</p>
-<h3 id="stage-5">Stage 5</h3>
-<p><img src="imagenes/pista_5.png" alt="Stage 5"></p>
-<p>The one that tells the two builds apart: byte 0x53CB, the only difference between them, is the fifteenth segment of this row of the plan.</p>
-<h3 id="stage-6">Stage 6</h3>
-<p><img src="imagenes/pista_6.png" alt="Stage 6"></p>
-<p>The last one. It is the only one that ends with <b>GOAL</b> instead of CHECK POINT, and it brings its own set of scripts, shared with none of the others.</p>
-<h2 id="the-car">The car</h2>
-<p><img src="imagenes/sprites.png" alt="The sprite patterns"></p>
-<p>The car is <b>two sprites in the same place</b>: one with the bodywork and one, four patterns further along, with its colour. On the MSX1 a sprite carries a single colour, so overlaying two is the only way to give it two.</p>
-<p>The sheet also holds the explosions, the flags and the score pop-ups that appear on overtaking: <b>300, 500, 800 and 1000</b>.</p>
+<div class="w"><nav class="top"><a href="index.html"{% if page.name == "index.md" %} style=color:var(--tinta){% endif %}>Home</a><span style="opacity:.35">|</span><a href="THE-GAME.html"{% if page.name == "THE-GAME.md" %} style=color:var(--tinta){% endif %}>The game</a><a href="THE-PICTURES.html"{% if page.name == "THE-PICTURES.md" %} style=color:var(--tinta){% endif %}>What the cartridge draws</a><a href="THE-MUSIC.html"{% if page.name == "THE-MUSIC.md" %} style=color:var(--tinta){% endif %}>The music</a><span style="opacity:.35">|</span><a href="CURIOSITIES.html"{% if page.name == "CURIOSITIES.md" %} style=color:var(--tinta){% endif %}>Curiosities</a><span style="opacity:.35">|</span><a href="UNDER-THE-HOOD.html"{% if page.name == "UNDER-THE-HOOD.md" %} style=color:var(--tinta){% endif %}>Under the hood</a><a href="es/{% case page.name %}{% when "THE-GAME.md" %}EL-JUEGO.html{% when "THE-PICTURES.md" %}LAS-IMAGENES.html{% when "THE-MUSIC.md" %}LA-MUSICA.html{% when "CURIOSITIES.md" %}CURIOSIDADES.html{% when "UNDER-THE-HOOD.md" %}POR-DENTRO.html{% else %}index.html{% endcase %}" style="margin-left:auto;color:var(--oro)">Castellano</a></nav>
+{{ content }}
 <footer><p><em>Road Fighter</em> was published by Konami for the MSX in 1985; its catalogue number is RC-730 and it is 16 KB. All rights in the game remain with their holders. This is preservation, study and documentation work, and the cartridge image is not distributed.</p></footer></div>

@@ -11,231 +11,6 @@ Cada hallazgo es (titulo, html) y cada entrada de galeria
 (fichero, pie en castellano, pie en ingles).
 """
 
-HALLAZGOS = {
-    "es": [
-        ('El mapa de colisiones es la propia pantalla',
-         '<p>Este cartucho no guarda en ninguna parte por donde va la '
-         'carretera. Para saber si el coche ha tocado el borde <b>lee la '
-         'pantalla</b>: la rutina de 0x6D8B calcula la casilla en la que esta '
-         'el coche, se la pide al VDP con <code>SETRD</code> y se trae con un '
-         '<code>in a,(c)</code> el tile que hay dibujado ahi.</p>'
-         '<p>Despues lo clasifica por tandas: por debajo de 0xCF hay golpe '
-         'seguro, de 0xCF a 0xD8 esta libre, y de 0xD9 a 0xE8 es el borde y '
-         'hay que afinar hasta el pixel. Es la manera mas barata de que el '
-         'coche choque con <b>lo que se ve</b>, sea lo que sea lo que la '
-         'carretera haya pintado ahi.</p>'),
-        ('La carretera no existe: se fabrica, fila a fila',
-         '<p>No hay mapas de circuito. Hay un <b>anillo de RAM de veinticuatro '
-         'filas por veintidos columnas</b> en 0xE186, y cada vez que la '
-         'carretera avanza se retrocede el puntero una fila y se mete una fila '
-         'nueva en el hueco que queda. No se mueve un solo byte de paisaje: lo '
-         'que se mueve es por donde se empieza a leer.</p>'
-         '<p>Y la fila nueva la arma un motor con <b>una rama por etapa</b>: '
-         'la 2 pega cuatro columnas de una lista ciclica, la 3 saca la fila '
-         'entera de una palabra de dieciseis bits, la 4 guarda siete columnas '
-         'y calcula el espejo sumando 0x0D a cada tile, la 5 hace lo mismo con '
-         'cuatro, y la 6 es como la 3 pero ademas rehace las lineas encima.</p>'
-         '<p>Las seis carreteras de esta pagina estan dibujadas ejecutando ese '
-         'motor en Python, rutina por rutina. La comprobacion no es que se '
-         'vean bien: es que en <b>264 pasos cotejados contra openMSX</b> -44 '
-         'por etapa- el anillo entero de 528 bytes y todas las variables del '
-         'generador salieron identicos a los de la maquina.</p>'),
-        ('Una rutina escondida dentro de su propia tabla de punteros',
-         '<p>0x5540 hace <code>call 05716h</code>, y 0x5716 cae <b>dentro</b> '
-         'de la tabla de punteros de paisaje de 0x570C: son sus dos ultimos '
-         'bytes. Konami los usa para dos cosas a la vez. Leidos como palabra '
-         'son la sexta entrada de la tabla; ejecutados son el '
-         '<code>ld hl,(0e046h)</code> con el que arranca la rutina que corre '
-         'el anillo.</p>'
-         '<p>Que la sexta entrada apunte a 0x462A -un <code>jr</code> de '
-         'dentro del descompresor RLE, que no es ningun dibujo de paisaje- es '
-         'lo que delata el truco: la tabla tiene <b>cinco</b> entradas, y lo '
-         'que sigue ya es codigo. Estos treinta y seis bytes estuvieron todo '
-         'el desensamblado clasificados como datos que no lee nadie.</p>'),
-        ('Las dos compilaciones se diferencian en UN byte',
-         '<p>Del cartucho circulan dos volcados. Difieren en '
-         '<b>un solo byte, el 0x53CB</b>: uno tiene 0x05 y el otro 0xFF.</p>'
-         '<p>Ese byte es el decimoquinto tramo de la fila de la <b>etapa '
-         '5</b> en el plan de 0x537D, que son seis filas de dieciseis bytes '
-         'cerradas con 0xFF. Medido en el emulador colocando el puntero al '
-         'final de esa fila: la version con 0x05 juega <b>quince</b> tramos '
-         'por ciclo y la del 0xFF, <b>catorce</b>. El que desaparece es el '
-         'tramo 5.</p>'
-         '<p>Cual de las dos se juega mas dificil no se dice aqui, porque no '
-         'se ha medido. Los nombres "Easy" y "Hard" con los que circulan son '
-         'del volcado, no de la ROM.</p>'),
-        ('El coche tiene una franja muerta de velocidad',
-         '<p>Acelerando, el coche avanza por la pantalla 0x48 de 256 de pixel '
-         'por fotograma. Pero no siempre: la rutina de 0x6C93 solo lo deja '
-         'moverse con la velocidad <b>entre 0x18 y 0x50, o por encima de '
-         '0x7E</b>. Entre 0x50 y 0x7E se queda clavado donde este.</p>'
-         '<p>Esta medido, no deducido: en 900 fotogramas de la demostracion la '
-         'Y del coche se queda quieta en 0x8FC0 mientras la velocidad sube de '
-         '0x51 a 0x7D, y vuelve a moverse en cuanto pasa de 0x7E. Cumplen la '
-         'prediccion 57 de los 58 fotogramas comparables, y el que no cae '
-         'justo en la frontera entre dos muestras.</p>'),
-        ('CHECK POINT, y GOAL solo en la ultima',
-         '<p>El final de etapa tiene <b>tres hitos separados por nueve</b>, '
-         'que son nueve filas de anillo: a 0x0F00 de recorrido se suelta el '
-         'coche rival, a 0x0F09 se pinta el rotulo de meta y a 0x0F12 se '
-         'cruza.</p>'
-         '<p>Y el rotulo no es el mismo siempre: en las cinco primeras etapas '
-         'son los once tiles de <code>CHECK POINT</code>, y en la sexta los '
-         'cinco de <code>GOAL</code>, tres columnas mas a la derecha. Se leen '
-         'con la misma regla que el resto de textos del cartucho -el indice de '
-         'patron es el codigo ASCII menos 0x20- y se comprobaron '
-         '<b>dibujandolos</b> desde la VRAM del emulador.</p>'),
-        ('La calzada simetrica sale gratis',
-         '<p>La etapa 3 dibuja la fila entera desde <b>una sola palabra de '
-         'dieciseis bits</b>: cada bit elige uno de dos tiles. Se piden doce '
-         'columnas y despues diez mas, pero la segunda llamada <b>vuelve a '
-         'cargar la misma palabra desde el principio</b>, porque el puntero no '
-         'se ha movido.</p>'
-         '<p>El resultado es que las columnas 12 a 21 repiten el dibujo de las '
-         'diez primeras: la calzada sale simetrica sin gastar un byte de mas '
-         'ni una instruccion de mas. No es un descuido, es el ahorro.</p>'),
-        ('Los colores van debajo de los patrones, al reves de lo normal',
-         '<p>En SCREEN 2 lo habitual es poner los patrones en 0x0000 y los '
-         'colores en 0x2000. Aqui es al reves, y lo dicen los ocho bytes que '
-         'el cartucho carga en los registros del VDP -la tabla de 0x46A9, que '
-         'vale <code>02 E2 0E 7F 07 76 03 E4</code>-: <b>R3=0x7F</b> pone los '
-         'colores en 0x0000 y <b>R4=0x07</b> los patrones en 0x2000.</p>'
-         '<p>R3 y R4 no son direcciones, son base y mascara, y leerlos como si '
-         'lo fueran da un resultado que <b>parece</b> bueno: las formas salen '
-         'bien y los colores a franjas. Lo confirma el propio cartucho, que en '
-         '0x477F llena de 0xF0 la zona de 0x0080, y 0xF0 solo tiene sentido '
-         'como color.</p>'),
-        ('El nivel no cambia solo la dificultad: cambia el cartucho',
-         '<p>LEVEL A y LEVEL B no son un multiplicador. El nivel, que vive en '
-         '(0xE03B), se mete por medio en <b>cuatro sitios distintos</b>: '
-         'dobla o no el empuje lateral con el que salen los objetos (0x706D), '
-         'cambia el paso del gasto de gasolina -0x0180 contra 0x01FF, en '
-         '0x7374-, cambia la cuenta de espera del reparto de objetos entre '
-         'siete y doce (0x6F72), y <b>suprime un tramo entero</b>: en el '
-         'primer nivel el tramo 0x0A se cambia por el 9 (0x7044).</p>'),
-        ('La marca oculta de Konami',
-         '<p>Los ultimos quince bytes del cartucho no los lee nadie: son '
-         '<code>RC-730</code> y el titulo en katakana, '
-         '<b>&#12525;&#12540;&#12489;&#12501;&#12449;&#12452;&#12479;&#12540;'
-         '</b>, escritos del reves y rematados con la longitud, las dos cifras '
-         'del RC en BCD y un 0xAA.</p>'
-         '<p>El formato de esa firma lo descubrio <b>Manuel Pazos</b>, y sin '
-         'su hallazgo estos quince bytes se habrian quedado en "datos que no '
-         'lee nadie". Las gracias, desde aqui.</p>'),
-    ],
-    "en": [
-        ('The collision map is the screen itself',
-         '<p>This cartridge stores nowhere where the road actually is. To find '
-         'out whether the car has touched the verge it <b>reads the '
-         'screen</b>: the routine at 0x6D8B works out the cell the car is in, '
-         'asks the VDP for it with <code>SETRD</code> and pulls back, with a '
-         'single <code>in a,(c)</code>, whatever tile is drawn there.</p>'
-         '<p>Then it sorts it into bands: below 0xCF it is a certain crash, '
-         '0xCF to 0xD8 is clear, and 0xD9 to 0xE8 is the verge and needs '
-         'pixel-level checking. It is the cheapest way to make the car hit '
-         '<b>what you can see</b>, whatever the road happened to paint '
-         'there.</p>'),
-        ('The road does not exist: it is manufactured, row by row',
-         '<p>There are no track maps. There is a <b>ring of RAM, twenty-four '
-         'rows by twenty-two columns</b> at 0xE186, and every time the road '
-         'moves the pointer steps back one row and a new row goes into the gap '
-         'it leaves. Not one byte of scenery moves: what moves is where you '
-         'start reading.</p>'
-         '<p>And the new row is built by an engine with <b>one branch per '
-         'stage</b>: stage 2 pastes four columns from a cyclic list, stage 3 '
-         'pulls the whole row out of a single sixteen-bit word, stage 4 stores '
-         'seven columns and computes the mirror by adding 0x0D to each tile, '
-         'stage 5 does the same with four, and stage 6 is like 3 but also '
-         'redraws the lane markings on top.</p>'
-         '<p>The six roads on this page are drawn by running that engine in '
-         'Python, routine by routine. The check is not that they look right: '
-         'it is that across <b>264 steps compared against openMSX</b> -44 per '
-         'stage- the entire 528-byte ring and every generator variable came '
-         'out identical to the machine\'s.</p>'),
-        ('A routine hidden inside its own pointer table',
-         '<p>0x5540 does <code>call 05716h</code>, and 0x5716 lands '
-         '<b>inside</b> the scenery pointer table at 0x570C: it is its last '
-         'two bytes. Konami uses them for two things at once. Read as a word '
-         'they are the table\'s sixth entry; executed they are the '
-         '<code>ld hl,(0e046h)</code> that starts the routine which advances '
-         'the ring.</p>'
-         '<p>The giveaway is that the sixth entry points at 0x462A - a '
-         '<code>jr</code> inside the RLE decompressor, which is no scenery '
-         'artwork at all. The table has <b>five</b> entries, and what follows '
-         'is already code. These thirty-six bytes spent the whole disassembly '
-         'classified as data nobody reads.</p>'),
-        ('The two builds differ by ONE byte',
-         '<p>Two dumps of this cartridge are in circulation. They differ by '
-         '<b>a single byte, 0x53CB</b>: one has 0x05, the other 0xFF.</p>'
-         '<p>That byte is the fifteenth segment in the <b>stage 5</b> row of '
-         'the plan at 0x537D, six rows of sixteen bytes each closed with 0xFF. '
-         'Measured in the emulator by placing the pointer at the end of that '
-         'row: the 0x05 version plays <b>fifteen</b> segments per cycle and '
-         'the 0xFF one, <b>fourteen</b>. The one that vanishes is segment '
-         '5.</p>'
-         '<p>Which of the two plays harder is not claimed here, because it has '
-         'not been measured. The "Easy" and "Hard" labels they circulate under '
-         'come from the dump, not from the ROM.</p>'),
-        ('The car has a dead band of speed',
-         '<p>Under acceleration the car moves up the screen by 0x48 of 256 of '
-         'a pixel per frame. But not always: the routine at 0x6C93 only lets '
-         'it move while the speed is <b>between 0x18 and 0x50, or above '
-         '0x7E</b>. Between 0x50 and 0x7E it stays put.</p>'
-         '<p>This is measured, not inferred: across 900 frames of the attract '
-         'mode the car\'s Y sits still at 0x8FC0 while the speed climbs from '
-         '0x51 to 0x7D, and starts moving again the moment it passes 0x7E. '
-         '57 of the 58 comparable frames match the prediction, and the one '
-         'that does not falls exactly on the boundary between two samples.</p>'),
-        ('CHECK POINT, and GOAL only on the last one',
-         '<p>The end of a stage has <b>three marks nine apart</b>, which is '
-         'nine ring rows: at 0x0F00 of distance the rival car is released, at '
-         '0x0F09 the finish sign is painted and at 0x0F12 it is crossed.</p>'
-         '<p>And the sign is not always the same: the first five stages get '
-         'the eleven tiles of <code>CHECK POINT</code>, and the sixth the five '
-         'of <code>GOAL</code>, three columns further right. They read with '
-         'the same rule as every other text in the cartridge -the pattern '
-         'index is the ASCII code minus 0x20- and were confirmed by '
-         '<b>drawing them</b> out of the emulator\'s VRAM.</p>'),
-        ('The symmetrical road comes free',
-         '<p>Stage 3 draws the whole row from <b>a single sixteen-bit word</b>: '
-         'each bit picks one of two tiles. Twelve columns are asked for and '
-         'then ten more, but the second call <b>reloads the same word from the '
-         'start</b>, because the pointer has not moved.</p>'
-         '<p>The upshot is that columns 12 to 21 repeat the pattern of the '
-         'first ten: the road comes out symmetrical without spending one extra '
-         'byte or one extra instruction. It is not an oversight, it is the '
-         'saving.</p>'),
-        ('Colours sit below patterns, the wrong way round',
-         '<p>In SCREEN 2 the usual layout is patterns at 0x0000 and colours at '
-         '0x2000. Here it is the other way round, and the eight bytes the '
-         'cartridge loads into the VDP registers say so - the table at 0x46A9, '
-         'which reads <code>02 E2 0E 7F 07 76 03 E4</code>: <b>R3=0x7F</b> '
-         'puts colours at 0x0000 and <b>R4=0x07</b> patterns at 0x2000.</p>'
-         '<p>R3 and R4 are not addresses, they are a base and a mask, and '
-         'reading them as if they were gives a result that <b>looks</b> right: '
-         'the shapes come out fine and the colours come out in stripes. The '
-         'cartridge itself confirms it, filling the area at 0x0080 with 0xF0 '
-         'at 0x477F, and 0xF0 only makes sense as a colour.</p>'),
-        ('The level does not just change the difficulty: it changes the '
-         'cartridge',
-         '<p>LEVEL A and LEVEL B are not a multiplier. The level, which lives '
-         'at (0xE03B), gets involved in <b>four separate places</b>: it '
-         'doubles or does not double the sideways push objects come out with '
-         '(0x706D), it changes the fuel-burn step - 0x0180 against 0x01FF, at '
-         '0x7374 -, it changes the object spawn delay between seven and twelve '
-         '(0x6F72), and it <b>removes an entire segment</b>: on the first '
-         'level segment 0x0A is swapped for 9 (0x7044).</p>'),
-        ('Konami\'s hidden mark',
-         '<p>The last fifteen bytes of the cartridge are read by nobody: they '
-         'are <code>RC-730</code> and the title in katakana, '
-         '<b>&#12525;&#12540;&#12489;&#12501;&#12449;&#12452;&#12479;&#12540;'
-         '</b>, written backwards and closed with the length, the two RC '
-         'digits in BCD and an 0xAA.</p>'
-         '<p>The format of that signature was discovered by <b>Manuel '
-         'Pazos</b>, and without his find these fifteen bytes would have '
-         'stayed filed under "data nobody reads". Our thanks.</p>'),
-    ],
-}
 
 GALERIA = [
     ("titulo.png",
@@ -318,3 +93,85 @@ GALERIA = [
      "poses are all there, the explosions, the flags and the score pop-ups: "
      "<b>300, 500, 800 and 1000</b>"),
 ]
+
+NOMBRE = 'Road Fighter'
+
+ANIO = 1985
+
+REPOSITORIO = 'https://github.com/antxiko/RoadFighter-disassembly'
+ANILLO = 528
+CODIGO = 7797
+DATOS = 8587
+DENSIDAD = '55,1'
+DENSIDAD_EN = '55.1'
+ESTILO = '\n:root{--tinta:#cfd0d4;--suave:#83868f;--fondo:#000;--panel:#0c0e13;--linea:#23262e;\n  --rojo:#ff897d;--cyan:#65dbef;--verde:#3eb849;--oro:#ded087}\n@media (prefers-color-scheme:light){:root{--tinta:#191a1e;--suave:#5a5d66;--fondo:#e9e7e1;\n  --panel:#f7f6f2;--linea:#d0cdc5;--rojo:#b23f34;--cyan:#1c6b7c;--verde:#2b7734;--oro:#8a7420}}\n:root[data-theme="dark"]{--tinta:#cfd0d4;--suave:#83868f;--fondo:#000;--panel:#0c0e13;\n  --linea:#23262e;--rojo:#ff897d;--cyan:#65dbef;--verde:#3eb849;--oro:#ded087}\n:root[data-theme="light"]{--tinta:#191a1e;--suave:#5a5d66;--fondo:#e9e7e1;--panel:#f7f6f2;\n  --linea:#d0cdc5;--rojo:#b23f34;--cyan:#1c6b7c;--verde:#2b7734;--oro:#8a7420}\n*{box-sizing:border-box}\nbody{margin:0;background:var(--fondo);color:var(--tinta);padding:0 1.25rem 6rem;\n  font:15px/1.7 ui-monospace,"SF Mono",Menlo,Consolas,monospace}\n.w{max-width:1120px;margin:0 auto}\n.n{max-width:68ch}\nh1,h2,h3,h4{font-weight:400;text-wrap:balance}\na{color:var(--cyan)}\nimg{image-rendering:pixelated;max-width:100%;height:auto;display:block}\nheader.top{display:flex;flex-direction:column;align-items:center;gap:1.5rem;\n  padding:4rem 0 2rem;text-align:center}\nheader.top img{width:min(100%,642px)}\n.claim{max-width:60ch;color:var(--suave);font-size:1.05rem}\n.claim b{color:var(--tinta);font-weight:400}\n.ficha{display:flex;flex-wrap:wrap;justify-content:center;gap:0 1.5rem;width:100%;\n  font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--suave);\n  border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);padding:.85rem 0}\n.ficha b{color:var(--rojo);font-weight:400}\nnav{display:flex;flex-wrap:wrap;gap:1.25rem;justify-content:center;padding:1.25rem 0;\n  font-size:12px;letter-spacing:.08em;text-transform:uppercase}\nnav a{color:var(--suave);text-decoration:none;border-bottom:1px solid transparent}\nnav a:hover,nav a:focus{color:var(--tinta);border-bottom-color:var(--rojo)}\nnav.docs{border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);\n  margin-bottom:1rem}\nsection{margin-top:4.5rem;scroll-margin-top:1rem}\nsection>h2{font-size:1rem;letter-spacing:.1em;text-transform:uppercase;\n  border-left:3px solid var(--rojo);padding-left:.9rem;margin:0 0 1.5rem}\n.cifras{display:grid;gap:1px;background:var(--linea);border:1px solid var(--linea);\n  grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}\n.cifra{background:var(--panel);padding:1.1rem}\n.cifra b{display:block;font-size:1.7rem;color:var(--oro);font-weight:400;\n  font-variant-numeric:tabular-nums;line-height:1.2}\n.cifra span{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--suave)}\n.hall{border-top:1px solid var(--linea);padding-top:1.75rem;margin-top:2.5rem}\n.hall:first-of-type{border-top:0;padding-top:0;margin-top:0}\n.hall h3{margin:0 0 .75rem;font-size:1.15rem;color:var(--rojo)}\n.hall h4{color:var(--oro);margin:1.5rem 0 .5rem;font-size:.95rem}\n.hall p{margin:0 0 1rem}\npre.asm{background:var(--panel);border-left:2px solid var(--verde);margin:1.25rem 0;\n  padding:1rem 1.1rem;overflow-x:auto;font-size:13px;line-height:1.6;color:var(--tinta)}\n.par{display:grid;gap:1.25rem;grid-template-columns:1fr}\n@media(min-width:820px){.par{grid-template-columns:1fr 1fr}}\n.par figure{margin:0}\ntable{border-collapse:collapse;width:100%;margin:1.25rem 0;font-size:13px;display:block;\n  overflow-x:auto}\nth,td{text-align:left;padding:.5rem .75rem;border-bottom:1px solid var(--linea)}\nth{color:var(--suave);font-weight:400;font-size:11px;letter-spacing:.07em;text-transform:uppercase}\ntd.num{font-variant-numeric:tabular-nums;color:var(--oro)}\n.nivel{margin-top:2rem}\n.nivel h3{margin:0 0 .9rem;font-size:.95rem;letter-spacing:.06em;text-transform:uppercase}\n.nivel em{color:var(--cyan);font-style:normal}\n.sep{color:var(--suave);margin:0 .6rem}\n.rejilla{display:grid;gap:.9rem;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}\n.rejilla figure{margin:0;background:var(--panel);box-shadow:0 0 0 1px var(--linea)}\n.rejilla figcaption{display:flex;justify-content:space-between;padding:.45rem .65rem;\n  font-size:11px;color:var(--suave);border-top:1px solid var(--linea)}\n.dir{font-variant-numeric:tabular-nums;color:var(--verde)}\nfooter{margin-top:5rem;padding-top:1.5rem;border-top:1px solid var(--linea);\n  color:var(--suave);font-size:12px}\n\n/* Aviso de trabajo en curso: tiene que verse antes que las cifras, porque un\n   100% mal leido hace mas dano que no ponerlo. */\n.aviso{background:#3a2a10;border-left:3px solid var(--oro);margin:1.5rem auto;\n  padding:1rem 1.2rem;max-width:900px;border-radius:4px}\n.aviso p{margin:0;color:var(--tinta);font-size:15px;line-height:1.65}\n.galeria{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));\n  gap:1.5rem;margin:1.5rem 0}\n.galeria figure{margin:0}\n.galeria img{width:100%;height:auto;image-rendering:pixelated;\n  border:1px solid var(--linea);border-radius:3px}\n.galeria figcaption{color:var(--suave);font-size:13px;margin-top:.5rem}\naudio{display:block;width:100%;max-width:640px;margin:.75rem 0 1.5rem}\n'
+ETAPAS = 6
+RUTINAS = 482
+
+EDITOR = 'Konami'
+
+PORTADA = {
+    'es': dict(
+        titulo='Road Fighter - desensamblado comentado',
+        claim='Un juego que no guarda por donde va la carretera -la LEE de la pantalla-, una rutina escondida dentro de su propia tabla de punteros, y dos compilaciones que se diferencian en UN solo byte.',
+        ficha=['Konami - <b>(c) Konami 1985</b>', 'Cartucho <b>RC-730</b>, 16 KB', 'MSX1 - <b>pagina 1</b>', 'Volcado <b>6d36c9e9...</b>'],
+        h_num='El cartucho en cifras',
+        cifras=[('100 %', 'del binario explicado'), ('482', 'rutinas con nombre'), ('55,1 %', 'del listado comentado'), ('7.797', 'bytes de codigo'), ('8.587', 'bytes de datos'), ('0', 'bytes sin identificar')],
+        pie_leg='Esto es trabajo de documentacion y preservacion: el codigo y los graficos siguen siendo de sus autores y de Konami, y la imagen del cartucho no se distribuye.',
+        aviso='<b>Aqui no hay ninguna captura.</b> Todas las imagenes estan <b>dibujadas desde los bytes de la ROM</b>, ejecutando en Python los dos interpretes de guiones que corre el Z80. El listado y las cifras se reproducen con <code>make</code>, y el reensamblado devuelve la ROM <b>byte a byte</b>.',
+    ),
+    'en': dict(
+        titulo='Road Fighter - a commented disassembly',
+        claim='A game that stores nowhere where the road is -it READS it off the screen-, a routine hidden inside its own pointer table, and two builds that differ by a single byte.',
+        ficha=['Konami - <b>(c) Konami 1985</b>', 'An <b>RC-730</b> 16 KB cartridge', 'MSX1 - <b>page 1</b>', 'Dump <b>6d36c9e9...</b>'],
+        h_num='The cartridge in numbers',
+        cifras=[('100%', 'of the binary explained'), ('482', 'named routines'), ('55.1%', 'of the listing commented'), ('7,797', 'bytes of code'), ('8,587', 'bytes of data'), ('0', 'bytes unidentified')],
+        pie_leg='This is documentation and preservation work: the code and artwork still belong to their authors and to Konami, and the cartridge image is not distributed.',
+        aviso='<b>Not one capture here.</b> Every picture is <b>drawn from the bytes of the ROM</b>, by running in Python the same two script interpreters the Z80 runs. The listing and the numbers are reproducible with <code>make</code>, and reassembling gives back the ROM <b>byte for byte</b>.',
+    ),
+}
+
+# La portada: las cifras y el pie tal como estaban
+for _i, _c in {'es': ([('100 %', 'del binario explicado'), ('482', 'rutinas con nombre'), ('55,1 %', 'del listado comentado'), ('7.797', 'bytes de codigo'), ('8.587', 'bytes de datos'), ('0', 'bytes sin identificar')], 'El cartucho en cifras', 'Esto es trabajo de documentacion y preservacion: el codigo y los graficos siguen siendo de sus autores y de Konami, y la imagen del cartucho no se distribuye.'), 'en': ([('100%', 'of the binary explained'), ('482', 'named routines'), ('55.1%', 'of the listing commented'), ('7,797', 'bytes of code'), ('8,587', 'bytes of data'), ('0', 'bytes unidentified')], 'The cartridge in numbers', 'This is documentation and preservation work: the code and artwork still belong to their authors and to Konami, and the cartridge image is not distributed.')}.items():
+    PORTADA[_i]["cifras"] = _c[0]
+    PORTADA[_i]["h_num"] = _c[1]
+    PORTADA[_i]["pie_leg"] = _c[2]
+PORTADA['es']['aviso'] = '<b>Aqui no hay ninguna captura.</b> Todas las imagenes estan <b>dibujadas desde los bytes de la ROM</b>, ejecutando en Python los dos interpretes de guiones que corre el Z80. El listado y las cifras se reproducen con <code>make</code>, y el reensamblado devuelve la ROM <b>byte a byte</b>.'
+PORTADA['en']['aviso'] = '<b>Not one capture here.</b> Every picture is <b>drawn from the bytes of the ROM</b>, by running in Python the same two script interpreters the Z80 runs. The listing and the numbers are reproducible with <code>make</code>, and reassembling gives back the ROM <b>byte for byte</b>.'
+
+PAGINAS = [
+    [('THE-GAME.html', 'EL-JUEGO.html', 'The game', 'El juego',
+      'what the game is and how it plays',
+      'qu&eacute; es el juego y c&oacute;mo se juega'),
+     ('THE-PICTURES.html', 'LAS-IMAGENES.html', 'What the cartridge draws', 'Lo que el cartucho dibuja',
+      'every picture drawn from the ROM, with its caption',
+      'todas las im&aacute;genes dibujadas desde la ROM, con su pie'),
+     ('THE-MUSIC.html', 'LA-MUSICA.html', 'The music', 'La m&#250;sica',
+      'the tunes, from its own sound engine',
+      'las m&uacute;sicas, de su propio motor de sonido')],
+    [('CURIOSITIES.html', 'CURIOSIDADES.html', 'Curiosities', 'Curiosidades',
+      'what turned up when taking it apart, and what is still open',
+      'lo que apareci&oacute; al desmontarlo y lo que queda abierto')],
+    [('UNDER-THE-HOOD.html', 'POR-DENTRO.html', 'Under the hood', 'Por dentro',
+      'getting started, the cartridge, the code and the emulator',
+      'empezar, el cartucho, el c&oacute;digo y el emulador')],
+]
+
+VIEJAS = {
+    'FINDINGS.html': 'CURIOSITIES.html',
+    'HALLAZGOS.html': 'CURIOSIDADES.html',
+    'GETTING-STARTED.html': 'UNDER-THE-HOOD.html',
+    'EMPEZAR.html': 'POR-DENTRO.html',
+    'IN-THE-EMULATOR.html': 'UNDER-THE-HOOD.html',
+    'EN-EL-EMULADOR.html': 'POR-DENTRO.html',
+    'OPEN-QUESTIONS.html': 'CURIOSITIES.html',
+    'PREGUNTAS-ABIERTAS.html': 'CURIOSIDADES.html',
+    'THE-CARTRIDGE.html': 'UNDER-THE-HOOD.html',
+    'EL-CARTUCHO.html': 'POR-DENTRO.html',
+    'THE-CODE.html': 'UNDER-THE-HOOD.html',
+    'EL-CODIGO.html': 'POR-DENTRO.html',
+}
+
+LOGOTIPO = 'rotulo.png'
+
+PIE_LEGAL = {'es': '<em>Road Fighter</em> lo publico Konami para MSX en 1985; su numero de catalogo es RC-730 y son 16 KB. Todos los derechos sobre el juego siguen siendo de sus titulares. Este trabajo es de preservacion, estudio y documentacion, y la imagen del cartucho no se distribuye.', 'en': '<em>Road Fighter</em> was published by Konami for the MSX in 1985; its catalogue number is RC-730 and it is 16 KB. All rights in the game remain with their holders. This is preservation, study and documentation work, and the cartridge image is not distributed.'}

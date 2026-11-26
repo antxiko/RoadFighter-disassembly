@@ -50,9 +50,9 @@ the cartridge exactly.
 - **Colours sit below patterns** in video memory, the other way round from
   usual.
 
-The full list is in [Findings](https://antxiko.github.io/RoadFighter-disassembly/FINDINGS.html),
+The full list is in [Findings](https://antxiko.github.io/RoadFighter-disassembly/CURIOSITIES.html),
 and what is still **not** known in
-[Open questions](https://antxiko.github.io/RoadFighter-disassembly/OPEN-QUESTIONS.html).
+[Open questions](https://antxiko.github.io/RoadFighter-disassembly/CURIOSITIES.html).
 
 ## Credit
 

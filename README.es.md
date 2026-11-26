@@ -52,9 +52,9 @@ devuelve el cartucho exactamente.
 - **Los colores van debajo de los patrones** en la memoria de vídeo, al revés
   de lo habitual.
 
-La lista entera está en [Hallazgos](https://antxiko.github.io/RoadFighter-disassembly/es/HALLAZGOS.html),
+La lista entera está en [Hallazgos](https://antxiko.github.io/RoadFighter-disassembly/es/CURIOSIDADES.html),
 y lo que **no** se sabe, en
-[Preguntas abiertas](https://antxiko.github.io/RoadFighter-disassembly/es/PREGUNTAS-ABIERTAS.html).
+[Preguntas abiertas](https://antxiko.github.io/RoadFighter-disassembly/es/CURIOSIDADES.html).
 
 ## Crédito
 
